@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Podcasts">
+<meta name="theme-color" content="#121214">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Podcasts</title>
+<style>
+:root{--bg:#121214;--card:#1d1d21;--line:#2b2b31;--ink:#f1f1f3;--mut:#9a9aa5;--acc:#ffc61a;--on-acc:#141414;--r:14px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 190px}
+h1{font-size:30px;margin:6px 0 18px;letter-spacing:-.02em}
+h2{font-size:22px;margin:0 0 6px;line-height:1.15}
+.mut{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
+.tile{display:block;text-align:left;padding:0}
+.tile .art{aspect-ratio:1;border-radius:var(--r)}
+.tile .t{font-size:14px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid.flush{gap:0;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.flush .tile .art{border-radius:0}.flush .tile:focus-visible{outline-offset:-3px}
+.tile .badge{position:absolute;top:6px;right:6px;background:var(--acc);color:var(--on-acc);font-size:12px;font-weight:700;border-radius:99px;padding:1px 7px}
+.art{position:relative;width:100%;background:var(--card) center/cover no-repeat;overflow:hidden;display:grid;place-items:center;color:var(--mut);font-weight:700;font-size:28px}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:28px 0 0}
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:32px 20px;text-align:center;color:var(--mut)}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--mut);padding:8px 0;margin-bottom:8px}
+.head{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:start;margin-bottom:18px}
+.head .art{border-radius:var(--r);aspect-ratio:1}
+.desc{font-size:14px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin:8px 0 12px}
+.btn{min-height:40px;padding:8px 18px;border-radius:99px;background:var(--acc);color:var(--on-acc);font-weight:600}
+.btn.on{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.set{background:var(--card);border-radius:var(--r);padding:12px 14px;margin:0 0 18px}
+.set label{font-size:14px;color:var(--mut);margin-right:6px}
+.chip{min-height:34px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);font-size:14px}
+.chip.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.eps{list-style:none;margin:0;padding:0}
+.ep{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);background:var(--bg);touch-action:pan-y;transition:transform .2s,opacity .2s}
+.ep.gone{transform:translateX(-100%);opacity:0}
+.xbtn{width:40px;height:44px;display:grid;place-items:center;color:var(--mut);font-size:22px;border-radius:50%}.xbtn:hover{color:var(--ink);background:var(--card)}
+.ep .et{font-weight:600;font-size:15px}
+.ep.played .et{color:var(--mut);font-weight:400}
+.ep .ed{font-size:13px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ep .meta{font-size:12px;color:var(--mut);margin-bottom:2px}
+.bar{height:3px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.pbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.pbtn svg,.ctl svg{width:18px;height:18px;fill:currentColor}
+.more{display:block;margin:16px auto;color:var(--mut)}
+/* bottom: player + search */
+.dock{position:fixed;left:0;right:0;bottom:0;background:rgba(18,18,20,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.dock>div{max-width:1100px;margin:0 auto}
+.player{display:none;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding-bottom:8px}
+.player.show{display:grid}
+.player .art{width:48px;height:48px;border-radius:8px;font-size:14px}
+.pt{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptime{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.ptime input{flex:1;accent-color:var(--acc);height:20px}
+.ctl{display:flex;gap:2px;align-items:center}
+.ctl button{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-size:12px;font-weight:700}
+.ctl .main{background:var(--ink);color:var(--bg)}
+.search{display:flex;gap:8px}
+.search input{flex:1;height:46px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 18px;font-size:16px}
+.search button{height:46px;padding:0 18px;border-radius:99px;background:var(--acc);color:var(--on-acc);font-weight:600}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:200px;background:#000;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;display:flex;gap:14px;align-items:center}
+.toast button{color:var(--acc);font-weight:700;pointer-events:auto;padding:4px 2px}
+.toast.on{opacity:1;pointer-events:auto}
+.spin{color:var(--mut);padding:30px 0;text-align:center}
+
+@media(max-width:560px){.grid.flush{grid-template-columns:repeat(3,minmax(0,1fr))}.head{grid-template-columns:110px 1fr}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tile .t{display:none}h1{font-size:26px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="view"><div class="spin">Loading…</div></main>
+
+<div class="dock"><div>
+  <div class="player" id="player">
+    <div class="art" id="pArt"></div>
+    <div>
+      <div class="pt" id="pTitle"></div>
+      <div class="ptime"><span id="pCur">0:00</span><input type="range" id="pSeek" min="0" max="1000" value="0" aria-label="Seek"><span id="pDur">0:00</span></div>
+    </div>
+    <div class="ctl">
+      <button id="bBack" aria-label="Back 15 seconds">−15</button>
+      <button id="bPlay" class="main" aria-label="Play or pause"></button>
+      <button id="bFwd" aria-label="Forward 30 seconds">+30</button>
+      <button id="bSpeed" aria-label="Playback speed">1×</button>
+    </div>
+  </div>
+  <form class="search" id="sForm">
+    <input id="sIn" type="search" placeholder="Search podcasts or paste an RSS feed URL" autocomplete="off" enterkeyhint="search">
+    <button type="submit">Go</button>
+  </form>
+</div></div>
+<div class="toast" id="toast"></div>
+<audio id="au" preload="metadata"></audio>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const strip=h=>{const d=document.createElement('div');d.innerHTML=String(h||'').replace(/<(script|style|img)[^>]*>[\s\S]*?(<\/\1>)?/gi,'');return (d.textContent||'').replace(/\s+/g,' ').trim()};
+const fmt=t=>{t=Math.max(0,Math.floor(t||0));const h=t/3600|0,m=(t%3600)/60|0,s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const ICON={play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>'};
+const SPEEDS=[0.8,1,1.1,1.2,1.3,1.5,1.75,2,2.5];
+
+/* ---------- storage ---------- */
+const KEY='podcasts.v1';
+let S={subs:[],speed:{},defSpeed:1,prog:{},feeds:{},now:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save (storage full?)')}},300)};
+const isSub=f=>S.subs.includes(f);
+const toast=(m,undo)=>{const t=$('#toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{t.classList.remove('on');undo()};t.appendChild(b)}t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),undo?5000:2600)};
+
+/* ---------- network ---------- */
+const PROXIES=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+async function getText(url){
+  let last;
+  for(const p of PROXIES){
+    try{const r=await fetch(p(url),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();if(t.includes('<'))return t;}
+    catch(e){last=e}
+  }
+  throw last||new Error('unreachable');
+}
+function itunes(params){ // JSONP: works from any page, no CORS needed
+  return new Promise((res,rej)=>{
+    const cb='itcb'+Date.now()+Math.floor(Math.random()*1e4);const s=document.createElement('script');
+    const done=()=>{delete window[cb];s.remove()};
+    window[cb]=d=>{done();res(d.results||[])};
+    s.onerror=()=>{done();rej(new Error('search failed'))};
+    s.src='https://itunes.apple.com/'+params+'&callback='+cb;document.body.appendChild(s);
+    setTimeout(()=>{if(window[cb]){done();rej(new Error('timeout'))}},12000);
+  });
+}
+function parseDur(d){if(!d)return 0;if(/^\d+$/.test(d))return +d;return d.split(':').reduce((a,b)=>a*60+(+b||0),0)}
+function parseFeed(xml,url){
+  const doc=new DOMParser().parseFromString(xml,'text/xml');
+  const ch=doc.querySelector('channel');if(!ch)throw new Error('Not a podcast feed');
+  const kid=(el,name)=>[...el.children].find(c=>c.nodeName===name||c.localName===name&&name.indexOf(':')<0);
+  const txt=(el,...names)=>{for(const n of names){const c=[...el.children].find(c=>c.nodeName===n);if(c&&c.textContent.trim())return c.textContent.trim()}return ''};
+  const imgOf=el=>{const i=[...el.children].find(c=>c.nodeName==='itunes:image');if(i&&i.getAttribute('href'))return i.getAttribute('href');const im=kid(el,'image');return im?txt(im,'url'):''};
+  const art=imgOf(ch);
+  const eps=[...ch.querySelectorAll('item')].map(it=>{
+    const enc=[...it.children].find(c=>c.nodeName==='enclosure');
+    const u=enc&&enc.getAttribute('url');if(!u)return null;
+    return {id:txt(it,'guid')||u,url:u,title:txt(it,'title')||'Untitled',date:Date.parse(txt(it,'pubDate'))||0,
+      dur:parseDur(txt(it,'itunes:duration')),desc:strip(txt(it,'itunes:summary','description','content:encoded')).slice(0,400),art:imgOf(it)};
+  }).filter(Boolean).sort((a,b)=>b.date-a.date).slice(0,300);
+  return {url,title:txt(ch,'title')||'Untitled podcast',author:txt(ch,'itunes:author','managingEditor'),art,
+    desc:strip(txt(ch,'itunes:summary','description')).slice(0,600),eps,at:Date.now()};
+}
+async function loadFeed(url,force){
+  const c=S.feeds[url];
+  if(c&&!force&&Date.now()-c.at<30*60e3)return c;
+  const f=parseFeed(await getText(url),url);
+  if(c&&c.seen)f.seen=c.seen;
+  else if(!c||!c.eps.length)f.seen=Date.now(); // first load (e.g. imported): don't flag the whole back catalogue as new
+  S.feeds[url]=f;save();return f;
+}
+
+/* ---------- views ---------- */
+const artHTML=(src,title)=>`<div class="art">${esc((title||'?').trim()[0]||'?')}${src&&/^https?:/.test(src)?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
+const unplayed=f=>f?f.eps.filter(e=>e.date>(f.seen||0)&&!(S.prog[e.id]&&S.prog[e.id].done)).length:0;
+
+function drawHome(){
+  const tiles=S.subs.map(u=>{const f=S.feeds[u]||{title:u};const n=unplayed(S.feeds[u]);
+    return `<button class="tile" data-feed="${esc(u)}" aria-label="${esc(f.title)}" title="${esc(f.title)}">${artHTML(f.art,f.title).replace(/<\/div>$/,n?`<span class="badge">${n>99?'99+':n}</span></div>`:'</div>')}</button>`}).join('');
+  $('#view').innerHTML=`${S.subs.length?`<div class="grid flush">${tiles}</div>`:`<div class="empty">No subscriptions yet.<br>Search for a show in the bar below, paste its RSS feed URL, or import your shows.</div>`}
+    <div class="tools"><button class="chip" data-export ${S.subs.length?'':'disabled'}>Export shows</button><label class="chip" style="display:inline-flex;align-items:center;cursor:pointer">Import shows<input type="file" id="imp" accept=".opml,.xml,text/xml,text/x-opml,application/xml" hidden></label></div>`;
+}
+let softT;
+function home(){
+  drawHome();
+  // refresh subscribed feeds in the background, then redraw once
+  S.subs.forEach(u=>loadFeed(u).then(()=>{clearTimeout(softT);softT=setTimeout(()=>{if(route.v==='home'){const y=scrollY;drawHome();scrollTo(0,y)}},500)}).catch(()=>{}));
+}
+
+async function search(q){
+  const v=$('#view');v.innerHTML=`<button class="back" data-go="home">‹ Back</button><h1>Results for “${esc(q)}”</h1><div class="spin">Searching…</div>`;
+  try{
+    const r=(await itunes('search?media=podcast&entity=podcast&limit=36&term='+encodeURIComponent(q))).filter(x=>x.feedUrl);
+    if(route.v!=='search')return;
+    v.querySelector('.spin').outerHTML=r.length?`<div class="grid">${r.map(x=>`<button class="tile" data-feed="${esc(x.feedUrl)}">${artHTML(x.artworkUrl600||x.artworkUrl100,x.collectionName)}<div class="t">${esc(x.collectionName)}</div><div class="mut" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.artistName)}</div></button>`).join('')}</div>`:`<div class="empty">No podcasts found.</div>`;
+  }catch(e){v.querySelector('.spin').outerHTML=`<div class="empty">Search is unavailable right now. Check your connection, or paste the show's RSS feed URL instead.</div>`}
+}
+
+let shown=40,showPlayed=false;
+const isDone=id=>!!(S.prog[id]&&S.prog[id].done);
+async function show(url,force){
+  const v=$('#view');const back=`<button class="back" data-go="back">‹ Back</button>`;
+  if(!S.feeds[url])v.innerHTML=back+`<div class="spin">Loading show…</div>`;
+  let f;
+  try{f=await loadFeed(url,force)}catch(e){if(!S.feeds[url]){v.innerHTML=back+`<div class="empty">Couldn't load this feed (${esc(e.message)}).</div>`;return}f=S.feeds[url];toast('Offline: showing saved episodes')}
+  if(route.v!=='show'||route.feed!==url)return;
+  const sp=S.speed[url]||S.defSpeed;
+  const list=f.eps.filter(e=>showPlayed||!isDone(e.id)||(S.now&&S.now.id===e.id&&!au.paused));const nPlayed=f.eps.filter(e=>isDone(e.id)).length;
+  const eps=list.slice(0,shown).map(e=>{const p=S.prog[e.id];const d=e.dur||(p&&p.d)||0;const pct=p&&d?Math.min(100,p.t/d*100):0;const playing=S.now&&S.now.id===e.id&&!$('#au').paused;
+    return `<li class="ep${p&&p.done?' played':''}" data-ep="${esc(e.id)}"><div><div class="meta">${e.date?new Date(e.date).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''}${d?' · '+(p&&p.t&&!p.done?fmt(d-p.t)+' left':fmt(d)):''}${p&&p.done?' · Played':''}</div><div class="et">${esc(e.title)}</div><div class="ed">${esc(e.desc)}</div>${pct&&!p.done?`<div class="bar"><i style="width:${pct}%"></i></div>`:''}</div>
+    <button class="pbtn" data-play="${esc(e.id)}" aria-label="${playing?'Pause':'Play'} ${esc(e.title)}">${playing?ICON.pause:ICON.play}</button>${p&&p.done?`<button class="xbtn" data-restore="${esc(e.id)}" aria-label="Put back in list" title="Mark as unplayed">↺</button>`:`<button class="xbtn" data-remove="${esc(e.id)}" aria-label="Remove ${esc(e.title)}" title="Remove from list">×</button>`}</li>`}).join('');
+  v.innerHTML=`${back}<div class="head">${artHTML(f.art,f.title)}<div><h2>${esc(f.title)}</h2><div class="mut">${esc(f.author)}</div><div class="desc">${esc(f.desc)}</div>
+    <div class="row"><button class="btn${isSub(url)?' on':''}" data-sub="${esc(url)}">${isSub(url)?'Subscribed ✓':'Subscribe'}</button><button class="chip" data-refresh="${esc(url)}">Refresh</button></div></div></div>
+    <div class="set"><div class="row"><label>Playback speed for this show</label>${SPEEDS.map(s=>`<button class="chip${s===sp?' sel':''}" data-speed="${s}">${s}×</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="chip" data-markall>Mark all as played</button><button class="chip${showPlayed?' sel':''}" data-toggleplayed>${showPlayed?'Hide':'Show'} played (${nPlayed})</button><span class="mut">${f.eps.length-nPlayed} to listen</span></div></div>
+    ${list.length?`<ul class="eps">${eps}</ul>`:`<div class="empty">All caught up. New episodes will appear here.</div>`}${list.length>shown?`<button class="more chip" data-more>Show more episodes</button>`:''}`;
+  f.seen=Date.now();save();
+}
+
+/* ---------- routing ---------- */
+let route={v:'home'};const stack=[];
+function go(r,push=true){if(push)stack.push(route);route=r;if(r.v!=='show')shown=40;render();scrollTo(0,r.y||0)}
+function render(){route.v==='home'?home():route.v==='search'?search(route.q):show(route.feed)}
+
+/* ---------- player ---------- */
+const au=$('#au');
+function epById(id){for(const u in S.feeds){const e=S.feeds[u].eps.find(x=>x.id===id);if(e)return [e,S.feeds[u]]}return [null,null]}
+function setSpeed(r){au.playbackRate=r;au.defaultPlaybackRate=r;$('#bSpeed').textContent=r+'×'}
+function load(id,autoplay){
+  const [e,f]=epById(id);if(!e)return;
+  S.now={id,feed:f.url};save();
+  if(au.dataset.id!==id){au.src=e.url;au.dataset.id=id;const p=S.prog[id];au.dataset.start=p&&!p.done?p.t:0}
+  setSpeed(S.speed[f.url]||S.defSpeed);
+  $('#player').classList.add('show');$('#pTitle').textContent=e.title;
+  $('#pArt').outerHTML=artHTML(e.art||f.art,f.title).replace('class="art"','class="art" id="pArt"');
+  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:e.title,artist:f.title,artwork:(e.art||f.art)?[{src:e.art||f.art,sizes:'512x512'}]:[]})}catch(_){}}
+  if(autoplay)au.play().catch(()=>toast('Tap play to start'));
+  paint();
+}
+au.addEventListener('loadedmetadata',()=>{const s=+au.dataset.start||0;if(s&&s<au.duration-5)au.currentTime=s;au.dataset.start=0;setSpeed(au.defaultPlaybackRate||1)});
+let lastSave=0;
+au.addEventListener('timeupdate',()=>{
+  const id=au.dataset.id;if(!id)return;
+  if(!seeking){$('#pSeek').value=au.duration?au.currentTime/au.duration*1000:0}
+  $('#pCur').textContent=fmt(au.currentTime);$('#pDur').textContent=fmt(au.duration);
+  if(Date.now()-lastSave>4000){lastSave=Date.now();const done=au.duration&&au.duration-au.currentTime<30;S.prog[id]={t:au.currentTime,d:au.duration||0,done:!!done};save()}
+});
+au.addEventListener('ended',()=>{const id=au.dataset.id;S.prog[id]={t:0,d:au.duration,done:true};save();paint();if(route.v==='show')show(route.feed);
+  // continue with the next newer unplayed episode? keep simple: stop.
+});
+['play','pause'].forEach(ev=>au.addEventListener(ev,paint));
+au.addEventListener('error',()=>{if(au.src)toast("This episode's audio couldn't be loaded")});
+function paint(){$('#bPlay').innerHTML=au.paused?ICON.play:ICON.pause;
+  document.querySelectorAll('[data-play]').forEach(b=>{const on=b.dataset.play===au.dataset.id&&!au.paused;b.innerHTML=on?ICON.pause:ICON.play})}
+let seeking=false;const seek=$('#pSeek');
+seek.addEventListener('input',()=>{seeking=true;if(au.duration)$('#pCur').textContent=fmt(seek.value/1000*au.duration)});
+seek.addEventListener('change',()=>{if(au.duration)au.currentTime=seek.value/1000*au.duration;seeking=false});
+$('#bPlay').onclick=()=>au.paused?au.play().catch(()=>{}):au.pause();
+$('#bBack').onclick=()=>{au.currentTime=Math.max(0,au.currentTime-15)};
+$('#bFwd').onclick=()=>{au.currentTime=Math.min(au.duration||1e9,au.currentTime+30)};
+$('#bSpeed').onclick=()=>{const i=SPEEDS.indexOf(au.playbackRate);const r=SPEEDS[(i+1)%SPEEDS.length];setSpeed(r);if(S.now){S.speed[S.now.feed]=r;save()};if(route.v==='show')show(route.feed)};
+// lock screen, CarPlay and steering-wheel controls
+if('mediaSession' in navigator){const ms=navigator.mediaSession;
+  const H={play:()=>au.play(),pause:()=>au.pause(),stop:()=>au.pause(),
+    seekbackward:()=>$('#bBack').click(),seekforward:()=>$('#bFwd').click(),
+    previoustrack:()=>$('#bBack').click(),nexttrack:()=>$('#bFwd').click(),
+    seekto:e=>{if(au.duration&&e.seekTime!=null)au.currentTime=e.seekTime}};
+  for(const k in H){try{ms.setActionHandler(k,H[k])}catch(_){}}
+  const pos=()=>{try{if(au.duration&&isFinite(au.duration))ms.setPositionState({duration:au.duration,playbackRate:au.playbackRate,position:Math.min(au.currentTime,au.duration)})}catch(_){}};
+  ['loadedmetadata','ratechange','seeked','play','pause'].forEach(ev=>au.addEventListener(ev,pos));
+  au.addEventListener('play',()=>{try{ms.playbackState='playing'}catch(_){}});au.addEventListener('pause',()=>{try{ms.playbackState='paused'}catch(_){}});
+}
+// export / import subscriptions as OPML (works with most podcast apps)
+function exportOPML(){
+  const x=s=>esc(s).replace(/'/g,'&apos;');
+  const body=S.subs.map(u=>{const f=S.feeds[u]||{};return `    <outline type="rss" text="${x(f.title||u)}" title="${x(f.title||u)}" xmlUrl="${x(u)}"/>`}).join('\n');
+  const xml=`<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n  <head><title>Podcast subscriptions</title><dateCreated>${new Date().toUTCString()}</dateCreated></head>\n  <body>\n${body}\n  </body>\n</opml>\n`;
+  const blob=new Blob([xml],{type:'text/x-opml'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='podcasts-'+new Date().toLocaleDateString('sv')+'.opml';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Exported '+S.subs.length+' shows');
+}
+async function importOPML(file){
+  try{
+    const doc=new DOMParser().parseFromString(await file.text(),'text/xml');
+    const urls=[...doc.querySelectorAll('outline[xmlUrl],outline[xmlurl]')].map(o=>(o.getAttribute('xmlUrl')||o.getAttribute('xmlurl')||'').trim()).filter(u=>/^https?:\/\//i.test(u));
+    const fresh=urls.filter(u=>!S.subs.includes(u));
+    if(!urls.length){toast('No shows found in that file');return}
+    fresh.forEach(u=>{S.subs.push(u);const o=[...doc.querySelectorAll('outline')].find(o=>(o.getAttribute('xmlUrl')||o.getAttribute('xmlurl'))===u);if(!S.feeds[u])S.feeds[u]={url:u,title:(o&&(o.getAttribute('title')||o.getAttribute('text')))||u,author:'',art:'',desc:'',eps:[],at:0}});
+    save();toast(fresh.length?`Imported ${fresh.length} show${fresh.length>1?'s':''}. Loading episodes…`:'All those shows are already here');
+    if(route.v==='home')home();
+  }catch(e){toast("Couldn't read that file")}
+}
+document.addEventListener('change',e=>{if(e.target.id==='imp'&&e.target.files[0]){importOPML(e.target.files[0]);e.target.value=''}});
+
+/* ---------- events ---------- */
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.feed){route.y=scrollY;go({v:'show',feed:d.feed})}
+  else if(d.go==='home')go({v:'home'},false),stack.length=0;
+  else if(d.go==='back'){const r=stack.pop()||{v:'home'};go(r,false)}
+  else if(d.sub){const u=d.sub;if(isSub(u)){S.subs=S.subs.filter(x=>x!==u);toast('Unsubscribed')}else{S.subs.push(u);toast('Subscribed')}save();show(u)}
+  else if(d.refresh){toast('Refreshing…');show(d.refresh,true)}
+  else if(d.speed){const r=+d.speed;S.speed[route.feed]=r;save();if(S.now&&S.now.feed===route.feed)setSpeed(r);show(route.feed)}
+  else if('export' in d)exportOPML();
+  else if(d.remove)removeEp(d.remove);
+  else if(d.restore){delete S.prog[d.restore];save();show(route.feed)}
+  else if('toggleplayed' in d){showPlayed=!showPlayed;show(route.feed)}
+  else if('markall' in d){const f=S.feeds[route.feed];f.eps.forEach(e=>S.prog[e.id]={t:0,d:e.dur,done:true});save();show(route.feed)}
+  else if('more' in d){shown+=60;show(route.feed)}
+  else if(d.play){if(d.play===au.dataset.id){au.paused?au.play().catch(()=>{}):au.pause()}else load(d.play,true)}
+});
+$('#sForm').addEventListener('submit',ev=>{ev.preventDefault();const q=$('#sIn').value.trim();if(!q)return;$("#sIn").blur();$("#sIn").value="";
+  if(/^(https?:\/\/|feed:)/i.test(q)){go({v:'show',feed:q.replace(/^feed:(\/\/)?/i,'https://')})}else go({v:'search',q})});
+
+function removeEp(id){
+  const prev=S.prog[id];S.prog[id]={t:0,d:(prev&&prev.d)||0,done:true};save();
+  if(au.dataset.id===id&&!au.paused)au.pause();
+  const li=[...document.querySelectorAll('.ep')].find(x=>x.dataset.ep===id);
+  const feed=route.feed;
+  if(li&&!showPlayed){li.classList.add('gone');setTimeout(()=>{if(route.v==='show'&&route.feed===feed)show(feed)},220)}else show(feed);
+  toast('Episode removed',()=>{if(prev)S.prog[id]=prev;else delete S.prog[id];save();if(route.v==='show')show(route.feed)});
+}
+// swipe left on an episode to remove it (touch screens)
+{let sx=0,sy=0,li=null,dx=0;
+ document.addEventListener('touchstart',e=>{li=e.target.closest('.ep');if(!li||li.classList.contains('played'))return li=null;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;li.style.transition='none'},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!li)return;dx=e.touches[0].clientX-sx;const dy=e.touches[0].clientY-sy;if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dx)<10){li.style.transform='';li=null;return}if(dx<0)li.style.transform=`translateX(${dx}px)`},{passive:true});
+ document.addEventListener('touchend',()=>{if(!li)return;li.style.transition='';const id=li.dataset.ep;if(dx<-li.offsetWidth*0.35){li.style.transform='';removeEp(id)}else li.style.transform='';li=null});}
+
+/* ---------- start ---------- */
+if(S.now){const [e]=epById(S.now.id);if(e)load(S.now.id,false)}
+paint();render();
+}
+</script>
+</body>
+</html>
